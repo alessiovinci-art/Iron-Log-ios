@@ -1,0 +1,37 @@
+workflows:
+  iron-log-unsigned:
+    name: Iron Log unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: App ohne Signatur bauen
+        script: |
+          set -euo pipefail
+          cd IronLog-iOS-ohne-Mac/IronLog-iOS
+          xcodebuild clean build \
+            -project IronLog.xcodeproj \
+            -scheme IronLog \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Unsigned IPA verpacken
+        script: |
+          set -euo pipefail
+          cd IronLog-iOS-ohne-Mac/IronLog-iOS
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/IronLog.app"
+          test -d "$APP_PATH"
+          rm -rf build/Payload build/IronLog-unsigned.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          cd build
+          zip -qry IronLog-unsigned.ipa Payload
+          ls -lh IronLog-unsigned.ipa
+    artifacts:
+      - IronLog-iOS-ohne-Mac/IronLog-iOS/build/IronLog-unsigned.ipa
