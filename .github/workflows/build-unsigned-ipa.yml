@@ -1,0 +1,60 @@
+name: Iron Log – unsigned IPA bauen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: IPA auf macOS-Runner bauen
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: IronLog-iOS-ohne-Mac/IronLog-iOS
+
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Xcode-Version anzeigen
+        run: xcodebuild -version
+
+      - name: App ohne Signatur bauen
+        run: |
+          set -euo pipefail
+          xcodebuild clean build \
+            -project IronLog.xcodeproj \
+            -scheme IronLog \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Unsigned IPA verpacken
+        run: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/IronLog.app"
+          test -d "$APP_PATH"
+          rm -rf build/Payload build/IronLog-unsigned.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          cd build
+          zip -qry IronLog-unsigned.ipa Payload
+          ls -lh IronLog-unsigned.ipa
+
+      - name: IPA als Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: IronLog-unsigned-ipa
+          path: IronLog-iOS-ohne-Mac/IronLog-iOS/build/IronLog-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
