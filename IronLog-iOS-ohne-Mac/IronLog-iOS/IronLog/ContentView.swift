@@ -27,7 +27,7 @@ struct IronLogWebView: UIViewRepresentable {
         configuration.userContentController.add(context.coordinator, name: "ironLog")
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
-        context.coordinator.webView = webView
+        context.coordinator.webViewRef = webView
         UNUserNotificationCenter.current().delegate = context.coordinator
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
@@ -51,7 +51,7 @@ struct IronLogWebView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
-        private weak var webView: WKWebView?
+        private weak var webViewRef: WKWebView?
         private static let restNotificationID = "ironlog.restTimer"
         // MARK: - JavaScript dialogs
 
@@ -197,7 +197,7 @@ struct IronLogWebView: UIViewRepresentable {
         }
 
         private func reportAutoBackup(success: Bool) {
-            webView?.evaluateJavaScript(
+            webViewRef?.evaluateJavaScript(
                 "window.__ironLogAutoBackupDone && window.__ironLogAutoBackupDone(\(success ? "true" : "false"))",
                 completionHandler: nil
             )
