@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WebKit
+import UserNotifications
 
 struct ContentView: View {
     var body: some View {
@@ -26,6 +27,8 @@ struct IronLogWebView: UIViewRepresentable {
         configuration.userContentController.add(context.coordinator, name: "ironLog")
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        context.coordinator.webView = webView
+        UNUserNotificationCenter.current().delegate = context.coordinator
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
@@ -47,7 +50,9 @@ struct IronLogWebView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
+        private weak var webView: WKWebView?
+        private static let restNotificationID = "ironlog.restTimer"
         // MARK: - JavaScript dialogs
 
         func webView(
@@ -109,6 +114,19 @@ struct IronLogWebView: UIViewRepresentable {
             case "haptic":
                 let generator = UINotificationFeedbackGenerator()
                 generator.notificationOccurred(.success)
+            case "scheduleRestNotification":
+                let seconds = (body["seconds"] as? NSNumber)?.doubleValue ?? 0
+                let exercise = (body["exercise"] as? String) ?? ""
+                scheduleRestNotification(seconds: seconds, exercise: exercise)
+            case "cancelRestNotification":
+                UNUserNotificationCenter.current()
+                    .removePendingNotificationRequests(withIdentifiers: [Self.restNotificationID])
+            case "autoBackup":
+                guard let content = body["content"] as? String else {
+                    reportAutoBackup(success: false)
+                    return
+                }
+                writeAutoBackup(content: content)
             case "export":
                 guard let content = body["content"] as? String else { return }
                 let filename = (body["filename"] as? String) ?? "iron-log-backup.json"
@@ -116,6 +134,73 @@ struct IronLogWebView: UIViewRepresentable {
             default:
                 break
             }
+        }
+
+        // MARK: - Rest timer notification (works with locked iPhone)
+
+        private func scheduleRestNotification(seconds: Double, exercise: String) {
+            guard seconds > 0 else { return }
+            let center = UNUserNotificationCenter.current()
+            center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                guard granted else { return }
+                let content = UNMutableNotificationContent()
+                content.title = "Pause vorbei"
+                content.body = exercise.isEmpty
+                    ? "Weiter geht's mit dem nächsten Satz."
+                    : "Weiter: \(exercise)"
+                content.sound = .default
+                let trigger = UNTimeIntervalNotificationTrigger(
+                    timeInterval: max(1, seconds), repeats: false
+                )
+                let request = UNNotificationRequest(
+                    identifier: Self.restNotificationID, content: content, trigger: trigger
+                )
+                // Same identifier replaces any previous pending request (+30s reschedule).
+                center.add(request)
+            }
+        }
+
+        /// App in foreground: in-app timer already shows/haptics, suppress banner+sound.
+        func userNotificationCenter(
+            _ center: UNUserNotificationCenter,
+            willPresent notification: UNNotification,
+            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+        ) {
+            completionHandler([])
+        }
+
+        // MARK: - Automatic backup into Documents (visible in Files app)
+
+        private func writeAutoBackup(content: String) {
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                var success = false
+                if let documents = FileManager.default.urls(
+                    for: .documentDirectory, in: .userDomainMask
+                ).first {
+                    let main = documents.appendingPathComponent("IronLog-Backup.json")
+                    do {
+                        try content.write(to: main, atomically: true, encoding: .utf8)
+                        success = true
+                        // Keep one dated copy per day as extra safety.
+                        let formatter = DateFormatter()
+                        formatter.dateFormat = "yyyy-MM-dd"
+                        let dated = documents.appendingPathComponent(
+                            "IronLog-Backup-\(formatter.string(from: Date())).json"
+                        )
+                        try? content.write(to: dated, atomically: true, encoding: .utf8)
+                    } catch {
+                        success = false
+                    }
+                }
+                DispatchQueue.main.async { self?.reportAutoBackup(success: success) }
+            }
+        }
+
+        private func reportAutoBackup(success: Bool) {
+            webView?.evaluateJavaScript(
+                "window.__ironLogAutoBackupDone && window.__ironLogAutoBackupDone(\(success ? "true" : "false"))",
+                completionHandler: nil
+            )
         }
 
         private func exportBackup(content: String, filename: String, from webView: WKWebView?) {
