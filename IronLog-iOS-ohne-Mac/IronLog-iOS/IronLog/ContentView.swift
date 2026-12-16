@@ -51,7 +51,7 @@ struct IronLogWebView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
-        private weak var webViewRef: WKWebView?
+        weak var webViewRef: WKWebView?
         private static let restNotificationID = "ironlog.restTimer"
         // MARK: - JavaScript dialogs
 
