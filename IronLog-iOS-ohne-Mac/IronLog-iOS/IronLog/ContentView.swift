@@ -1,7 +1,7 @@
+import HealthKit
 import SwiftUI
 import UIKit
 import WebKit
-import UserNotifications
 
 struct ContentView: View {
     var body: some View {
@@ -27,8 +27,6 @@ struct IronLogWebView: UIViewRepresentable {
         configuration.userContentController.add(context.coordinator, name: "ironLog")
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
-        context.coordinator.webViewRef = webView
-        UNUserNotificationCenter.current().delegate = context.coordinator
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
@@ -50,9 +48,7 @@ struct IronLogWebView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
-        weak var webViewRef: WKWebView?
-        private static let restNotificationID = "ironlog.restTimer"
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         // MARK: - JavaScript dialogs
 
         func webView(
@@ -100,7 +96,7 @@ struct IronLogWebView: UIViewRepresentable {
             }
         }
 
-        // MARK: - Native bridge (backup export + haptics)
+        // MARK: - Native bridge (backup export + haptics + Apple Health write)
 
         func userContentController(
             _ userContentController: WKUserContentController,
@@ -114,93 +110,89 @@ struct IronLogWebView: UIViewRepresentable {
             case "haptic":
                 let generator = UINotificationFeedbackGenerator()
                 generator.notificationOccurred(.success)
-            case "scheduleRestNotification":
-                let seconds = (body["seconds"] as? NSNumber)?.doubleValue ?? 0
-                let exercise = (body["exercise"] as? String) ?? ""
-                scheduleRestNotification(seconds: seconds, exercise: exercise)
-            case "cancelRestNotification":
-                UNUserNotificationCenter.current()
-                    .removePendingNotificationRequests(withIdentifiers: [Self.restNotificationID])
-            case "autoBackup":
-                guard let content = body["content"] as? String else {
-                    reportAutoBackup(success: false)
-                    return
-                }
-                writeAutoBackup(content: content)
             case "export":
                 guard let content = body["content"] as? String else { return }
                 let filename = (body["filename"] as? String) ?? "iron-log-backup.json"
                 exportBackup(content: content, filename: filename, from: message.webView)
+            case "healthWorkout":
+                saveHealthWorkout(body: body)
             default:
                 break
             }
         }
 
-        // MARK: - Rest timer notification (works with locked iPhone)
+        // MARK: - Apple Health (write-only)
 
-        private func scheduleRestNotification(seconds: Double, exercise: String) {
-            guard seconds > 0 else { return }
-            let center = UNUserNotificationCenter.current()
-            center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                guard granted else { return }
-                let content = UNMutableNotificationContent()
-                content.title = "Pause vorbei"
-                content.body = exercise.isEmpty
-                    ? "Weiter geht's mit dem nächsten Satz."
-                    : "Weiter: \(exercise)"
-                content.sound = .default
-                let trigger = UNTimeIntervalNotificationTrigger(
-                    timeInterval: max(1, seconds), repeats: false
-                )
-                let request = UNNotificationRequest(
-                    identifier: Self.restNotificationID, content: content, trigger: trigger
-                )
-                // Same identifier replaces any previous pending request (+30s reschedule).
-                center.add(request)
+        /// Writes one finished training session to Apple Health.
+        /// Write-only by design: authorization is requested for sharing
+        /// workouts only, nothing is ever read from HealthKit.
+        /// Every failure is logged silently and never blocks the app —
+        /// e.g. if the user declines permission or the HealthKit
+        /// entitlement was stripped during re-signing.
+        private let healthStore = HKHealthStore()
+
+        private func saveHealthWorkout(body: [String: Any]) {
+            guard HKHealthStore.isHealthDataAvailable(),
+                  let startText = body["start"] as? String,
+                  let endText = body["end"] as? String else {
+                NSLog("Iron Log Health: unavailable or missing dates")
+                return
             }
-        }
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            let fallbackFormatter = ISO8601DateFormatter()
+            fallbackFormatter.formatOptions = [.withInternetDateTime]
+            guard let start = formatter.date(from: startText) ?? fallbackFormatter.date(from: startText),
+                  let end = formatter.date(from: endText) ?? fallbackFormatter.date(from: endText),
+                  end > start else {
+                NSLog("Iron Log Health: invalid workout dates")
+                return
+            }
+            let label = (body["label"] as? String) ?? "Krafttraining"
 
-        /// App in foreground: in-app timer already shows/haptics, suppress banner+sound.
-        func userNotificationCenter(
-            _ center: UNUserNotificationCenter,
-            willPresent notification: UNNotification,
-            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-        ) {
-            completionHandler([])
-        }
-
-        // MARK: - Automatic backup into Documents (visible in Files app)
-
-        private func writeAutoBackup(content: String) {
-            DispatchQueue.global(qos: .utility).async { [weak self] in
-                var success = false
-                if let documents = FileManager.default.urls(
-                    for: .documentDirectory, in: .userDomainMask
-                ).first {
-                    let main = documents.appendingPathComponent("IronLog-Backup.json")
-                    do {
-                        try content.write(to: main, atomically: true, encoding: .utf8)
-                        success = true
-                        // Keep one dated copy per day as extra safety.
-                        let formatter = DateFormatter()
-                        formatter.dateFormat = "yyyy-MM-dd"
-                        let dated = documents.appendingPathComponent(
-                            "IronLog-Backup-\(formatter.string(from: Date())).json"
-                        )
-                        try? content.write(to: dated, atomically: true, encoding: .utf8)
-                    } catch {
-                        success = false
+            let workoutType = HKObjectType.workoutType()
+            healthStore.requestAuthorization(toShare: [workoutType], read: []) { [weak self] granted, error in
+                guard let self else { return }
+                if let error {
+                    NSLog("Iron Log Health: authorization error \(error.localizedDescription)")
+                    return
+                }
+                guard granted else {
+                    NSLog("Iron Log Health: write permission not granted")
+                    return
+                }
+                let configuration = HKWorkoutConfiguration()
+                configuration.activityType = .functionalStrengthTraining
+                configuration.locationType = .indoor
+                let builder = HKWorkoutBuilder(healthStore: self.healthStore, configuration: configuration, device: .local())
+                builder.beginCollection(withStart: start) { success, error in
+                    guard success else {
+                        NSLog("Iron Log Health: beginCollection failed \(error?.localizedDescription ?? "unknown")")
+                        return
+                    }
+                    builder.addMetadata(
+                        [
+                            HKMetadataKeyIndoorWorkout: true,
+                            HKMetadataKeyWorkoutBrandName: "Iron Log",
+                            "IronLogLabel": label
+                        ]
+                    ) { _, _ in
+                        builder.endCollection(withEnd: end) { success, error in
+                            guard success else {
+                                NSLog("Iron Log Health: endCollection failed \(error?.localizedDescription ?? "unknown")")
+                                return
+                            }
+                            builder.finishWorkout { workout, error in
+                                if let error {
+                                    NSLog("Iron Log Health: finishWorkout failed \(error.localizedDescription)")
+                                } else if workout != nil {
+                                    NSLog("Iron Log Health: workout saved (\(label))")
+                                }
+                            }
+                        }
                     }
                 }
-                DispatchQueue.main.async { self?.reportAutoBackup(success: success) }
             }
-        }
-
-        private func reportAutoBackup(success: Bool) {
-            webViewRef?.evaluateJavaScript(
-                "window.__ironLogAutoBackupDone && window.__ironLogAutoBackupDone(\(success ? "true" : "false"))",
-                completionHandler: nil
-            )
         }
 
         private func exportBackup(content: String, filename: String, from webView: WKWebView?) {
