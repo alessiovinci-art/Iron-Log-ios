@@ -134,6 +134,10 @@ struct IronLogWebView: UIViewRepresentable {
                 exportBackup(content: content, filename: filename, from: message.webView)
             case "healthWorkout":
                 saveHealthWorkout(body: body)
+            case "healthAuthRequest":
+                requestHealthAuthorization()
+            case "healthAuthStatus":
+                reportHealthAuthStatus()
             default:
                 break
             }
@@ -183,6 +187,48 @@ struct IronLogWebView: UIViewRepresentable {
         /// e.g. if the user declines permission or the HealthKit
         /// entitlement was stripped during re-signing.
         private let healthStore = HKHealthStore()
+
+        /// Current write-authorization status for workouts.
+        /// Write-only: this never reads health data.
+        private func healthAuthorizationStatus() -> String {
+            guard HKHealthStore.isHealthDataAvailable() else { return "unavailable" }
+            switch healthStore.authorizationStatus(for: HKObjectType.workoutType()) {
+            case .notDetermined:
+                return "notDetermined"
+            case .sharingAuthorized:
+                return "sharingAuthorized"
+            case .sharingDenied:
+                return "sharingDenied"
+            @unknown default:
+                return "unavailable"
+            }
+        }
+
+        private func reportHealthAuthStatus() {
+            let status = healthAuthorizationStatus()
+            DispatchQueue.main.async { [weak self] in
+                self?.webViewRef?.evaluateJavaScript(
+                    "window.__healthAuthResult && window.__healthAuthResult('\(status)')",
+                    completionHandler: nil
+                )
+            }
+        }
+
+        /// Settings button: asks iOS for write permission (workouts only).
+        /// iOS shows the dialog once; afterwards the status is reported back
+        /// so the settings row can show Verbunden/Abgelehnt.
+        private func requestHealthAuthorization() {
+            guard HKHealthStore.isHealthDataAvailable() else {
+                reportHealthAuthStatus()
+                return
+            }
+            healthStore.requestAuthorization(toShare: [HKObjectType.workoutType()], read: []) { [weak self] _, error in
+                if let error {
+                    NSLog("Iron Log Health: authorization error \(error.localizedDescription)")
+                }
+                self?.reportHealthAuthStatus()
+            }
+        }
 
         private func saveHealthWorkout(body: [String: Any]) {
             guard HKHealthStore.isHealthDataAvailable(),

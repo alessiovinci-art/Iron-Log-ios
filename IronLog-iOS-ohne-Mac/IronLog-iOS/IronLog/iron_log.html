@@ -8,14 +8,14 @@
 <style>
 :root{
   --bg:#eef1f6; --surface:rgba(255,255,255,.62); --surface2:rgba(255,255,255,.48); --surface3:rgba(120,130,150,.14);
-  --text:#111318; --sub:#5c6470; --faint:#8a929e; --border:rgba(255,255,255,.75);
+  --text:#111318; --sub:#454e5a; --faint:#5f6875; --border:rgba(255,255,255,.75);
   --orange:#007aff; --accent:#007aff; --green:#248a3d; --red:#d70015;
   --shadow:0 12px 36px rgba(31,45,75,.13), inset 0 1px 0 rgba(255,255,255,.85);
   --glass:saturate(180%) blur(22px);
 }
 body.dark{
   --bg:#0b0d12; --surface:rgba(34,38,48,.58); --surface2:rgba(48,54,68,.46); --surface3:rgba(255,255,255,.10);
-  --text:#f5f7fa; --sub:#b9c0cb; --faint:#8d96a3; --border:rgba(255,255,255,.16);
+  --text:#ffffff; --sub:#d3dae3; --faint:#aeb8c4; --border:rgba(255,255,255,.28);
   --orange:#0a84ff; --accent:#0a84ff; --green:#30d158; --red:#ff453a;
   --shadow:0 12px 36px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.14);
 }
@@ -66,12 +66,13 @@ body.dark .wbtn.active,body.dark .cbtn.active{color:#0b0d12}
 .ex-card.done{border-color:rgba(36,138,61,.42)}
 .ex-header{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;min-height:72px}
 .ex-num{width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:14px;font-weight:800;color:var(--sub);background:var(--surface2)}
-.ex-name{font-size:17px!important;font-weight:700;line-height:1.3;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.ex-name{font-size:18px!important;font-weight:700;line-height:1.3;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 .ex-body{border-top:1px solid var(--border);padding:16px;background:rgba(255,255,255,.28)}
-body.dark .ex-body{background:rgba(255,255,255,.04)}
-.pill{display:inline-flex;padding:5px 10px;border-radius:999px;background:var(--surface3);color:var(--sub);font-size:13px;font-weight:650}
-.note-box,.sugg-box{border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.55}
-.note-box{background:var(--surface2);color:var(--sub)}
+body.dark .ex-body{background:rgba(255,255,255,.05)}
+body.dark input,body.dark select,body.dark textarea{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.30)}
+.pill{display:inline-flex;padding:6px 11px;border-radius:999px;background:var(--surface3);color:var(--text);font-size:14px;font-weight:700;line-height:1.25}
+.note-box,.sugg-box{border-radius:16px;padding:14px 16px;margin-bottom:12px;font-size:15.5px;line-height:1.6}
+.note-box{background:var(--surface2);color:var(--text)}
 .sugg-box{background:rgba(0,122,255,.10);color:var(--accent);font-weight:700}
 .input-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 @media(max-width:640px){.input-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -91,8 +92,10 @@ body.dark .primary-btn,body.dark .save-btn{color:#0b0d12}
 .stat-bar-fill{height:100%;border-radius:999px;background:var(--accent)}.stat-bar-row{margin:0 0 14px}
 canvas{width:100%;height:180px;display:block}
 #chartStats{gap:10px;flex-wrap:wrap}#chartStats>div{flex:1;min-width:150px}
-.bottom-nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:7000;display:grid;grid-template-columns:repeat(6,1fr);border-radius:28px;padding:7px;max-width:760px;margin:0 auto}
-.bnav-btn{border:0;background:transparent;color:var(--faint);border-radius:21px;padding:7px 2px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:700}
+.bottom-nav{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:7000;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-radius:28px;padding:6px 4px;max-width:760px;margin:0 auto}
+.bnav-btn{border:0;background:transparent;color:var(--sub);border-radius:21px;padding:7px 0;min-height:60px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:750}
+.bnav-label{white-space:nowrap;letter-spacing:-.3px;line-height:1.15}
+body.dark .bottom-nav{background:rgba(22,26,34,.94)}
 .bnav-btn.active{color:var(--text);background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 5px 16px rgba(31,45,75,.12)}
 body.dark .bnav-btn.active{background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .bnav-icon{font-size:20px;line-height:1}
@@ -2123,13 +2126,13 @@ function renderTraining(){
           var rm1=getOneRM(ex.name);
           var rmBox=document.createElement("div");
           rmBox.className="rm-box";
-          rmBox.style.cssText="background:rgba(0,122,255,.08);border:1px solid rgba(0,122,255,.25);border-radius:8px;padding:10px 12px;margin-bottom:8px;";
+          rmBox.style.cssText="background:rgba(0,122,255,.10);border:1px solid rgba(0,122,255,.35);border-radius:16px;padding:14px 16px;margin-bottom:12px;";
 
           // Header row
           var rmHeader=document.createElement("div");
           rmHeader.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:8px;";
           var rmLabel=document.createElement("span");
-          rmLabel.style.cssText="color:var(--orange);font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;";
+          rmLabel.style.cssText="color:var(--text);font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;";
           rmLabel.textContent="1RM Rechner";
           rmHeader.appendChild(rmLabel);
           if(pctInfo.lo===pctInfo.hi){
@@ -2149,11 +2152,11 @@ function renderTraining(){
           var rmRow=document.createElement("div");
           rmRow.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
           var rmInLabel=document.createElement("span");
-          rmInLabel.style.cssText="color:var(--faint);font-size:13px;min-width:60px;";
+          rmInLabel.style.cssText="color:var(--sub);font-size:15px;font-weight:700;min-width:72px;";
           rmInLabel.textContent="Dein 1RM:";
           var rmIn=document.createElement("input");
           rmIn.type="number"; rmIn.step="2.5";
-          rmIn.style.cssText="width:80px;min-width:70px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:7px 8px;font-size:16px;font-weight:700;text-align:center;";
+          rmIn.style.cssText="width:116px;min-width:104px;min-height:54px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;color:var(--text);padding:10px 8px;font-size:19px;font-weight:800;text-align:center;";
           rmIn.placeholder="kg";
           rmIn.id="rm1_"+ex.id;
           if(rm1) rmIn.value=rm1;
@@ -2234,10 +2237,8 @@ function renderTraining(){
           body.appendChild(e1Box);
         }
 
-        // Satz-für-satz Eingabe
-        var head=document.createElement("div");head.className="set-head";
-        head.innerHTML="<span>Satz</span><span>kg</span><span>Wdh</span><span>RIR</span><span></span>";
-        body.appendChild(head);
+        // Satz-für-satz Eingabe: pro Satz eine Karte mit beschrifteten,
+        // ausreichend breiten Feldern (Gewicht volle Breite, Wdh/RIR nebeneinander)
         var existingSets=Array.isArray(l.sets)?l.sets:(logSets(l).length?logSets(l):[]);
         var target=parseRepsTarget(ex.r);
         for(var si=0;si<plannedSets(ex);si++){
@@ -2245,22 +2246,32 @@ function renderTraining(){
             var row=document.createElement("div");
             var sv=existingSets[si]||{};
             row.className="set-row"+(sv.done?" done":"");
-            var lab=document.createElement("span");lab.className="set-label";lab.textContent="Satz "+(si+1);row.appendChild(lab);
-            [["kg",sv.kg,suggW||"-","0.5"],["reps",sv.reps,target?String(target.hi):"-","1"],["rir",sv.rir,"-","1"]].forEach(function(f){
-              var inp=document.createElement("input");
-              inp.type="number";inp.inputMode="decimal";inp.step=f[3];
-              inp.id="set_"+f[0]+"_"+ex.id+"_"+si;
-              inp.value=(f[1]!==undefined&&f[1]!==null)?f[1]:"";
-              inp.placeholder=f[2];
-              inp.setAttribute("aria-label","Satz "+(si+1)+" "+f[0]);
-              row.appendChild(inp);
-            });
+            var top=document.createElement("div");top.className="set-top";
+            var lab=document.createElement("span");lab.className="set-label";lab.textContent="Satz "+(si+1);top.appendChild(lab);
             var chk=document.createElement("button");
             chk.type="button";chk.className="set-check"+(sv.done?" done":"");
-            chk.textContent=sv.done?"✓":"○";
+            chk.textContent=sv.done?"✓ Fertig":"○ Fertig";
             chk.title=sv.done?"Satz offen markieren (Daten bleiben)":"Satz erledigt, Pause starten";
             chk.onclick=function(e){e.stopPropagation();toggleSet(ex.id,ex.name,si);};
-            row.appendChild(chk);
+            top.appendChild(chk);
+            row.appendChild(top);
+            var fields=document.createElement("div");fields.className="set-fields";
+            [["kg","Gewicht (kg)",sv.kg,suggW||"-","0.5"],["reps","Wdh",sv.reps,target?String(target.hi):"-","1"],["rir","RIR",sv.rir,"-","1"]].forEach(function(f){
+              var wrap=document.createElement("div");
+              wrap.className="set-field"+(f[0]==="kg"?" set-field-kg":"");
+              var fl=document.createElement("label");fl.textContent=f[1];
+              fl.setAttribute("for","set_"+f[0]+"_"+ex.id+"_"+si);
+              wrap.appendChild(fl);
+              var inp=document.createElement("input");
+              inp.type="number";inp.inputMode="decimal";inp.step=f[4];
+              inp.id="set_"+f[0]+"_"+ex.id+"_"+si;
+              inp.value=(f[2]!==undefined&&f[2]!==null)?f[2]:"";
+              inp.placeholder=f[3];
+              inp.setAttribute("aria-label","Satz "+(si+1)+" "+f[1]);
+              wrap.appendChild(inp);
+              fields.appendChild(wrap);
+            });
+            row.appendChild(fields);
             body.appendChild(row);
           })(si);
         }
@@ -2333,6 +2344,46 @@ function postHealthWorkout(startedISO){
     bridgePost({type:"healthWorkout",start:start.toISOString(),end:end.toISOString(),
       label:(names[state.cycle]||"Krafttraining")+" \u2013 Woche "+state.week});
   }catch(e){ /* Health darf den Abschluss nie blockieren */ }
+}
+
+// Apple Health Einstellungen: Status + Freigabe (nur Schreiben).
+// Die automatische Anfrage beim Trainingsabschluss bleibt als Rückfall,
+// falls die Einstellungen nie geöffnet wurden; iOS fragt nur einmal.
+function healthStatusInfo(status){
+  switch(status){
+    case "sharingAuthorized": return {label:"Verbunden",hint:"Abgeschlossene Trainings werden in Apple Health geschrieben.",button:"Verbunden",disabled:true};
+    case "sharingDenied": return {label:"Abgelehnt",hint:"In der Health-App unter Quellen > Iron Log kannst du die Freigabe ändern.",button:"Erneut anfragen",disabled:false};
+    case "notDetermined": return {label:"Nicht verbunden",hint:"Erlaube das Schreiben, damit Trainings in Apple Health landen.",button:"Freigabe erteilen",disabled:false};
+    case "unavailable": return {label:"Nicht verfügbar",hint:"Apple Health ist auf diesem Gerät nicht verfügbar.",button:"Freigabe erteilen",disabled:true};
+    default: return {label:"Status unbekannt",hint:"Tippe auf Freigabe erteilen, um Apple Health zu verbinden.",button:"Freigabe erteilen",disabled:false};
+  }
+}
+function updateHealthSettingsUI(){
+  var info=healthStatusInfo(state.healthAuthStatus||"unknown");
+  var st=document.getElementById("v3HealthStatus");
+  var hint=document.getElementById("v3HealthHint");
+  var btn=document.getElementById("v3HealthBtn");
+  if(st)st.textContent=info.label;
+  if(hint)hint.textContent=info.hint;
+  if(btn){btn.textContent=info.button;btn.disabled=!!info.disabled;btn.style.opacity=info.disabled?"0.55":"";}
+  return info;
+}
+window.__healthAuthResult=function(status){
+  state.healthAuthStatus=String(status||"unknown");
+  saveState();updateHealthSettingsUI();
+  return state.healthAuthStatus;
+};
+function requestHealthAuthStatus(){
+  updateHealthSettingsUI();
+  return bridgePost({type:"healthAuthStatus"});
+}
+function requestHealthAuth(){
+  var sent=bridgePost({type:"healthAuthRequest"});
+  if(!sent){
+    var hint=document.getElementById("v3HealthHint");
+    if(hint)hint.textContent="Nur in der iPhone-App verfügbar.";
+  }
+  return sent;
 }
 
 function finishSession(){
@@ -2742,7 +2793,9 @@ button:active{transform:scale(.96)}
 @keyframes v3in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .page.active{animation:v3page .35s cubic-bezier(.22,1,.36,1)}
 @keyframes v3page{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
-header{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:6000;padding:10px 14px;border-radius:24px;transition:all .25s ease}
+header{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:6000;padding:10px 14px;border-radius:24px;transition:all .25s ease;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);margin-bottom:16px}
+body.dark header{background:rgba(22,26,34,.92)}
+.ex-card,.card{scroll-margin-top:calc(96px + env(safe-area-inset-top))}
 header.v3-compact{background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
 header.v3-compact .brand h1{font-size:22px}
 header.v3-compact #headerSub{display:none}
@@ -2773,11 +2826,24 @@ header.v3-compact #headerSub{display:none}
 .v3-next button{background:var(--accent);color:#fff;border:0;border-radius:14px;padding:12px 16px;font-weight:800;min-height:48px}
 .v3-note{width:100%;margin-top:12px;border-radius:16px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.2);color:#fff;padding:12px 14px;position:relative;z-index:1}
 .v3-note::placeholder{color:rgba(255,255,255,.75)}
-.set-head,.set-row{grid-template-columns:44px 1fr 1fr 62px 48px}
-.stepper{display:flex;align-items:stretch;gap:4px}
-.stepper input{flex:1;min-width:0}
-.step-btn{width:34px;min-height:52px;border-radius:13px;border:1px solid var(--border);background:var(--surface2);color:var(--accent);font-size:18px;font-weight:800;padding:0}
-@media(max-width:480px){.step-btn{width:30px}.set-head,.set-row{grid-template-columns:38px 1fr 1fr 54px 46px;gap:5px}}
+.ex-header .pill{color:var(--text)!important}
+.set-head{display:none}
+.set-row{display:block;background:var(--surface2);border:1px solid var(--border);border-radius:18px;padding:14px;margin:0 0 12px}
+body.dark .set-row{background:rgba(255,255,255,.06)}
+.set-row.done{border-color:rgba(52,199,89,.55)}
+.set-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.set-label{font-size:17px;font-weight:800;color:var(--text);white-space:nowrap}
+.set-check{width:auto;min-width:104px;height:44px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:800;color:var(--text)}
+.set-check.done{color:var(--green)}
+.set-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.set-field{min-width:0}
+.set-field-kg{grid-column:1/-1}
+.set-field label{display:block;font-size:13px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--sub);margin-bottom:7px}
+.stepper{display:flex;align-items:stretch;gap:8px}
+.stepper input{flex:1;min-width:0;padding-left:4px;padding-right:4px}
+.set-row input{min-height:54px;font-size:19px;font-weight:800;text-align:center;padding:10px 8px;border-radius:14px}
+.step-btn{width:48px;flex:0 0 48px;min-height:54px;border-radius:14px;border:1px solid var(--border);background:var(--surface3);color:var(--accent);font-size:22px;font-weight:800;padding:0}
+@media(max-width:480px){.step-btn{width:44px;flex-basis:44px}}
 .set-check.done{animation:v3check .35s cubic-bezier(.34,1.56,.64,1)}
 @keyframes v3check{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
 .ex-card.open{border-color:var(--accent);box-shadow:0 16px 40px rgba(20,40,90,.18)}
@@ -3127,9 +3193,11 @@ function installProfileSettings(){
    +'<div class="v3-list-row"><div><b>Dark Mode</b><div class="small">Dunkles Glas fürs Training am Abend.</div></div>'
    +'<button class="secondary-btn" type="button" onclick="toggleDark()">Umschalten</button></div>'
    +'<div class="v3-list-row"><div><b>Backup-Erinnerung</b><div class="small" id="v3BackupHint"></div></div>'
-   +'<button class="secondary-btn" type="button" onclick="exportData()">Exportieren</button></div>';
+   +'<button class="secondary-btn" type="button" onclick="exportData()">Exportieren</button></div>'
+   +'<div class="v3-list-row"><div><b>Apple Health</b><div class="small">Status: <span id="v3HealthStatus">Status unbekannt</span></div><div class="small" id="v3HealthHint"></div></div>'
+   +'<button class="secondary-btn" id="v3HealthBtn" type="button" onclick="requestHealthAuth()">Freigabe erteilen</button></div>';
   page.insertBefore(card,page.children[1]||null);
-  updateBackupHint();applyAccent();
+  updateBackupHint();applyAccent();requestHealthAuthStatus();
 }
 function updateBackupHint(){
   var el=$("#v3BackupHint");if(!el)return;
@@ -3197,7 +3265,7 @@ function initV3(){
     if(id==="body")renderBodyTrend();
     if(id==="rotation")decoratePlan();
     if(id==="database")decorateDb();
-    if(id==="profile"){installProfileSettings();updateBackupHint();applyAccent();}
+    if(id==="profile"){installProfileSettings();updateBackupHint();applyAccent();requestHealthAuthStatus();}
   });
   ["toggleSet","logEx"].forEach(function(fnName){
     var orig=window[fnName];if(typeof orig!=="function"||orig.__v3pr)return;
